@@ -80,6 +80,7 @@ describe('Add Song', () => {
         artist: 'John Newton',
         lyrics: 'Amazing grace how sweet the sound',
         set: 1,
+        order: 0,
       });
     });
 

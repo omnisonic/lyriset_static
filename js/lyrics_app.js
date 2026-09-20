@@ -1,5 +1,6 @@
 import { cleanLyrics } from './clean_lyrics.js';
 import { extractChords, renderChordSummary, moveChordsAboveLines, moveChordsToTop, alignChordsToLyrics, splitLongLine } from './chord_diagrams.js';
+import { getSongsInSet } from './reorder_songs.js';
 window.cleanLyrics = cleanLyrics;
 window.moveChordsAboveLines = moveChordsAboveLines;
 window.moveChordsToTop = moveChordsToTop;
@@ -211,30 +212,10 @@ function toggleCleanLyrics() {
     
 export function loadNextSong() {
     const currentSong = document.getElementById('songTitle').textContent;
-    const songs = [];
-    
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key !== 'lyrics-font-size' && key !== 'lastViewedSong' && key !== 'theme-preference') {
-            try {
-                const item = localStorage.getItem(key);
-                if (item) {
-                    const songData = JSON.parse(item);
-                    if (songData && typeof songData.lyrics === 'string' && songData.set === window.currentSetNumber) {
-                        songs.push(key);
-                    }
-                }
-            } catch (e) {
-                // Skip items that aren't valid JSON
-                continue;
-            }
-        }
-    }
-    
+    const songs = getSongsInSet(window.currentSetNumber).map(s => s.title);
+
     if (songs.length === 0) return;
-    
-    songs.sort();
-    
+
     const currentIndex = songs.indexOf(currentSong);
     const nextIndex = currentIndex === songs.length - 1 ? 0 : currentIndex + 1;
     const nextSong = songs[nextIndex];
@@ -251,30 +232,10 @@ export function loadNextSong() {
 
 export function loadPrevSong() {
     const currentSong = document.getElementById('songTitle').textContent;
-    const songs = [];
-    
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key !== 'lyrics-font-size' && key !== 'lastViewedSong' && key !== 'theme-preference') {
-            try {
-                const item = localStorage.getItem(key);
-                if (item) {
-                    const songData = JSON.parse(item);
-                    if (songData && typeof songData.lyrics === 'string' && songData.set === window.currentSetNumber) {
-                        songs.push(key);
-                    }
-                }
-            } catch (e) {
-                // Skip items that aren't valid JSON
-                continue;
-            }
-        }
-    }
-    
+    const songs = getSongsInSet(window.currentSetNumber).map(s => s.title);
+
     if (songs.length === 0) return;
-    
-    songs.sort();
-    
+
     const currentIndex = songs.indexOf(currentSong);
     const prevIndex = currentIndex <= 0 ? songs.length - 1 : currentIndex - 1;
     const prevSong = songs[prevIndex];
@@ -932,9 +893,9 @@ document.addEventListener('DOMContentLoaded', function() {
         updateSongDropdown(window.currentSetNumber, true);
     }
 
-    loadDefaultSongs().then(() => {
+    window.loadDefaultSongs().then(() => {
         loadLastViewedSong();
-        refreshSetDropdownItems();
+        if (typeof refreshSetDropdownItems === 'function') refreshSetDropdownItems();
         const lastViewedSong = localStorage.getItem('lastViewedSong');
         if (lastViewedSong !== 'Select a Song') {
             updateSongDropdown(window.currentSetNumber, true);
@@ -964,12 +925,32 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
 
+                // Preserve order when editing within the same set; otherwise
+                // append to the end of the target set's order. Read the
+                // previous entry before it may be removed below.
+                let order;
+                if (formType === 'edit') {
+                    try {
+                        const previous = JSON.parse(localStorage.getItem(originalTitle || titleToSave) || 'null');
+                        if (previous && previous.set === targetSet && Number.isFinite(previous.order)) {
+                            order = previous.order;
+                        }
+                    } catch (e) {
+                        // Fall through to appended order below
+                    }
+                }
+
                 // If title changed during edit, remove old entry
                 if (formType === 'edit' && originalTitle && originalTitle !== titleToSave) {
                     localStorage.removeItem(originalTitle);
                 }
 
-                localStorage.setItem(titleToSave, JSON.stringify({ artist, lyrics, set: targetSet }));
+                if (order === undefined) {
+                    const existing = getSongsInSet(targetSet);
+                    order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
+                }
+
+                localStorage.setItem(titleToSave, JSON.stringify({ artist, lyrics, set: targetSet, order }));
 
                 // Auto-fit the saved song
                 autoFitLyrics(titleToSave, artist, lyrics);
@@ -1440,20 +1421,7 @@ function deleteSong() {
     updateSongDropdown(window.currentSetNumber);
     displayLyrics('Select a Song', '', '');
 
-    const remainingSongs = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key !== 'lyrics-font-size' && key !== 'lastViewedSong') {
-            try {
-                const songData = JSON.parse(localStorage.getItem(key));
-                if (songData && typeof songData.lyrics === 'string' && songData.set === window.currentSetNumber) {
-                    remainingSongs.push(key);
-                }
-            } catch (e) {
-                // Skip items that aren't valid song JSON
-            }
-        }
-    }
+    const remainingSongs = getSongsInSet(window.currentSetNumber).map(s => s.title);
 
     if (remainingSongs.length > 0) {
         const nextSong = remainingSongs[0];

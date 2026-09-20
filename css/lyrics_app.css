@@ -1587,3 +1587,43 @@ textarea.form-control:focus {
     background-color: var(--button-bg);
     color: var(--text-primary);
 }
+
+/* Manage Songs modal */
+#manageSongsModal .modal-body label {
+    color: var(--text-primary);
+}
+
+#manageSongsModal .list-group-item.manage-song-row {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#manageSongsModal .drag-handle {
+    cursor: grab;
+    touch-action: none;
+    color: var(--text-secondary);
+    padding: 0.25rem 0.5rem;
+    user-select: none;
+}
+
+#manageSongsModal .drag-handle:active {
+    cursor: grabbing;
+}
+
+#manageSongsModal .manage-song-row.dragging {
+    opacity: 0.6;
+    background-color: var(--button-hover);
+    z-index: 10;
+    position: relative;
+    box-shadow: 0 4px 10px var(--shadow);
+}
+
+#manageSongsModal .move-to-set-select {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border);
+}

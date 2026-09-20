@@ -266,6 +266,90 @@ describe('Song Navigation', () => {
     });
   });
 
+  describe('order-based navigation', () => {
+    it('loadNextSong follows order, not alphabetical, when order is set', () => {
+      // "Song 2" is ordered before "Song 1" despite alphabetical sorting
+      window.localStorage.setItem('Song 1', JSON.stringify({
+        artist: 'Artist 1',
+        lyrics: 'Lyrics 1',
+        set: 1,
+        order: 1
+      }));
+      window.localStorage.setItem('Song 2', JSON.stringify({
+        artist: 'Artist 2',
+        lyrics: 'Lyrics 2',
+        set: 1,
+        order: 0
+      }));
+
+      document.getElementById('songTitle').textContent = 'Song 2';
+
+      const mockAutoFit = vi.fn();
+      window.autoFitLyrics = mockAutoFit;
+
+      loadNextSong();
+
+      // Order-wise, Song 2 (order 0) is followed by Song 1 (order 1)
+      expect(mockAutoFit).toHaveBeenCalledWith('Song 1', 'Artist 1', 'Lyrics 1');
+    });
+
+    it('loadPrevSong follows order, not alphabetical, when order is set', () => {
+      window.localStorage.setItem('Song 1', JSON.stringify({
+        artist: 'Artist 1',
+        lyrics: 'Lyrics 1',
+        set: 1,
+        order: 1
+      }));
+      window.localStorage.setItem('Song 2', JSON.stringify({
+        artist: 'Artist 2',
+        lyrics: 'Lyrics 2',
+        set: 1,
+        order: 0
+      }));
+
+      document.getElementById('songTitle').textContent = 'Song 1';
+
+      const mockAutoFit = vi.fn();
+      window.autoFitLyrics = mockAutoFit;
+
+      loadPrevSong();
+
+      // Order-wise, Song 1 (order 1) is preceded by Song 2 (order 0)
+      expect(mockAutoFit).toHaveBeenCalledWith('Song 2', 'Artist 2', 'Lyrics 2');
+    });
+
+    it('songs missing order sort after ordered songs, alphabetically among themselves', () => {
+      window.localStorage.setItem('Zeta', JSON.stringify({
+        artist: 'Artist Z',
+        lyrics: 'Lyrics Z',
+        set: 1
+        // no order field
+      }));
+      window.localStorage.setItem('Alpha', JSON.stringify({
+        artist: 'Artist A',
+        lyrics: 'Lyrics A',
+        set: 1
+        // no order field
+      }));
+      window.localStorage.setItem('Ordered Song', JSON.stringify({
+        artist: 'Artist O',
+        lyrics: 'Lyrics O',
+        set: 1,
+        order: 0
+      }));
+
+      document.getElementById('songTitle').textContent = 'Ordered Song';
+
+      const mockAutoFit = vi.fn();
+      window.autoFitLyrics = mockAutoFit;
+
+      loadNextSong();
+
+      // Ordered Song is first; the two unordered songs follow alphabetically (Alpha, then Zeta)
+      expect(mockAutoFit).toHaveBeenCalledWith('Alpha', 'Artist A', 'Lyrics A');
+    });
+  });
+
   describe('Error handling', () => {
     it('should handle invalid JSON in localStorage', () => {
       window.localStorage.setItem('Song 1', 'invalid json');

@@ -92,6 +92,12 @@
                     </li>
 
                     <li class="nav-item">
+                        <button class="btn btn-link nav-link w-auto min-w-50 max-w-70" data-bs-toggle="modal" data-bs-target="#manageSongsModal" title="Manage Songs">
+                            <i class="bi bi-list-ol"></i>
+                        </button>
+                    </li>
+
+                    <li class="nav-item">
                         <div class="btn-group flex-fill">
                             <button class="btn flex-grow-1" onclick="exportSongData()" title="Save .lyriset file">
                                 <i class="bi bi-download"></i>
@@ -292,6 +298,7 @@
                     <ul>
                         <li><strong>Add Song (<i class="bi bi-plus-lg"></i>):</strong> Submit new songs with lyrics from sites like guitaretab.com</li>
                         <li><strong>Search (<i class="bi bi-search"></i>):</strong> Find any song by title or artist across all your sets</li>
+                        <li><strong>Manage Songs (<i class="bi bi-list-ol"></i>):</strong> Reorder songs within a set by dragging, or move a song to a different set</li>
                         <li><strong>Sets (Set ▼):</strong> Organize songs into sets (1-10) using the Set dropdown</li>
                         <li><strong>Song Selection (Song ▼):</strong> Choose songs from your current set</li>
                         <li><strong>Export (<i class="bi bi-download"></i>):</strong> Save your entire collection as a .lyriset file</li>
@@ -308,7 +315,7 @@
 
                     <h4 class="text-start">Button Groups & Layout</h4>
                     <ul>
-                        <li><strong>Top Navigation:</strong> About, Song, Set, Add, and Search buttons for main actions</li>
+                        <li><strong>Top Navigation:</strong> About, Song, Set, Add, Search, and Manage Songs buttons for main actions</li>
                         <li><strong>File Management:</strong> Export, Import, Delete, Edit grouped together</li>
                         <li><strong>Song Navigation:</strong> Previous/Next buttons for quick browsing</li>
                         <li><strong>Display Controls:</strong> Font size and auto-scroll controls</li>
@@ -339,7 +346,7 @@
                         <li><strong>Edit a Song:</strong> Select a song, then click the <i class="bi bi-pencil"></i> Edit button to modify it</li>
                         <li><strong>Delete a Song:</strong> Select a song, then click the <i class="bi bi-trash"></i> Delete button to remove it</li>
                         <li><strong>Switch Sets:</strong> Use the Set ▼ dropdown to organize songs into different sets (1-10)</li>
-                        <li><strong>Move / Copy between sets:</strong> Open the add form with a song already in your library — a Move/Copy option appears. Move changes the song's set; Copy saves it to the new set under a new title, keeping the original.</li>
+                        <li><strong>Reorder & Move Songs (<i class="bi bi-list-ol"></i>):</strong> Click Manage Songs to drag <i class="bi bi-grip-vertical"></i> songs into a new order within a set, or use the per-song dropdown to move a song to a different set</li>
                     </ul>
 
                     <h4 class="text-start">Navigation & Display Controls</h4>
@@ -397,6 +404,26 @@
         </div>
     </div>
 
+    <!-- Manage Songs Modal -->
+    <div class="modal fade" id="manageSongsModal" tabindex="-1" aria-labelledby="manageSongsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="manageSongsModalLabel">Manage Songs</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <label class="form-label mb-0" for="manageSetSelect">Set</label>
+                        <select class="form-select form-select-sm border-0" id="manageSetSelect" style="width:auto"></select>
+                    </div>
+                    <p class="text-muted small mb-2">Drag <i class="bi bi-grip-vertical"></i> to reorder. Use the dropdown to move a song to a different set.</p>
+                    <ul class="list-group" id="manageSongsList"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="container">
 
         <div class="title-container">
@@ -416,7 +443,8 @@
     <!-- <script src="disable-sw-dev.js"></script> -->
 
     <script type="module" src="js/lyrics_app.js"></script>
-    <script src="js/lyrics_storage.js"></script>
+    <script type="module" src="js/reorder_songs.js"></script>
+    <script type="module" src="js/lyrics_storage.js"></script>
     <script src="js/theme_toggle.js"></script>
     <script src="js/reset_autofit.js"></script>
     <script src="js/edit.js"></script>

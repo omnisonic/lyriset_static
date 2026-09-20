@@ -98,26 +98,12 @@ window.updateSongDropdown = function(setNumber = 1, skipAutoDisplay = false) {
     const dropdown = document.getElementById('songDropdown');
     if (dropdown) {
         dropdown.innerHTML = ''; // Clear existing items
-        const songs = [];
-        
-        // Collect all songs for the specified set
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key !== 'lyrics-font-size' && key !== 'lastViewedSong') {
-                try {
-                    const songData = JSON.parse(localStorage.getItem(key));
-                    if (songData && typeof songData.lyrics === 'string' && songData.set === setNumber) {
-                        songs.push({
-                            title: key,
-                            ...songData
-                        });
-                    }
-                } catch (e) {
-                    // Error parsing song
-                }
-            }
-        }
-        
+
+        // Collect all songs for the specified set, in display order
+        const songs = typeof window.getSongsInSet === 'function'
+            ? window.getSongsInSet(setNumber)
+            : [];
+
         // Update the set dropdown button text
         const setDropdownButton = document.getElementById('setDropdownButton');
         if (setDropdownButton) {
@@ -256,7 +242,7 @@ function importSongData(file) {
 function handleImportFile(event) {
     const file = event.target.files[0];
     if (!file) return;
-    
+
     importSongData(file)
         .then(count => {
             alert(`Successfully imported ${count} songs`);
@@ -266,6 +252,17 @@ function handleImportFile(event) {
             alert(`Import failed: ${error.message}`);
         });
 }
+
+// Expose functions relied on by inline HTML handlers (onclick/onchange) and
+// other classic scripts. Needed because this file is a module (its top-level
+// declarations are module-scoped, not global) — see js/reorder_songs.js for
+// why (window.getSongsInSet must be attached before this file needs it).
+window.loadDefaultSongs = loadDefaultSongs;
+window.getSetNames = getSetNames;
+window.getSetName = getSetName;
+window.exportSongData = exportSongData;
+window.importSongData = importSongData;
+window.handleImportFile = handleImportFile;
 
 if (typeof window.displayLyrics === 'undefined') {
     window.displayLyrics = function(song, artist, lyrics) {
