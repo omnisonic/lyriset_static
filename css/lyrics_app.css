@@ -1587,3 +1587,71 @@ textarea.form-control:focus {
     background-color: var(--button-bg);
     color: var(--text-primary);
 }
+
+/* ===== Responsive Add/Edit Song modal ===== */
+/* Phones: Bootstrap's modal-fullscreen-sm-down takes over; undo the global 90vh cap */
+#lyricsModal .modal-dialog {
+    max-height: none;
+}
+
+#lyricsModal .modal-content {
+    height: 100%;
+}
+
+#lyricsModal .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+
+#lyricsModal #lyricsText {
+    min-height: 150px;
+    resize: vertical;
+}
+
+/* Tablets and up: wide, tall dialog so the lyrics textarea has room */
+@media (min-width: 576px) {
+    #lyricsModal .modal-dialog {
+        max-width: min(900px, calc(100vw - 2rem));
+        width: 100%;
+        height: calc(100vh - 2rem);
+        height: calc(100dvh - 2rem);
+        margin: 1rem auto;
+    }
+
+    /* Song and Artist side by side */
+    #lyricsForm {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto 1fr auto auto auto;
+        column-gap: 1rem;
+    }
+
+    #lyricsForm > .mb-3:nth-of-type(3),
+    #lyricsForm > .mb-3:nth-of-type(4),
+    #lyricsForm > button[type="submit"] {
+        grid-column: 1 / -1;
+    }
+
+    #lyricsForm > .mb-3:nth-of-type(4) {
+        min-height: 0;
+    }
+}
+
+/* Short landscape screens (phones turned sideways) */
+@media (max-height: 500px) and (min-width: 576px) {
+    #lyricsModal .modal-dialog {
+        height: calc(100vh - 1rem);
+        height: calc(100dvh - 1rem);
+        margin: 0.5rem auto;
+    }
+
+    #lyricsModal .modal-header {
+        padding: 0.5rem 1rem;
+    }
+
+    #lyricsModal .modal .mb-3,
+    #lyricsModal .mb-3 {
+        padding: 0.25rem 0;
+        margin-bottom: 0.25rem;
+    }
+}
