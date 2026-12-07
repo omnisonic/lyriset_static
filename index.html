@@ -102,7 +102,7 @@
                             <button class="btn btn-link nav-link flex-grow-1" onclick="deleteSong()" title="Delete Song">
                                 <i class="bi bi-trash"></i>
                             </button>
-                            <button class="btn btn-link nav-link flex-grow-1" onclick="openEditModal()" title="Edit Song">
+                            <button class="btn btn-link nav-link flex-grow-1" id="editSongButton" onclick="toggleEditMode()" title="Edit Song">
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <input type="file" id="importFileInput" accept=".lyriset" style="display: none;" onchange="handleImportFile(event)">

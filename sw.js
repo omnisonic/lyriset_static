@@ -1,5 +1,5 @@
 // BUMP THIS VERSION ON EVERY DEPLOY to force cache refresh on all devices
-const CACHE_NAME = 'lyriset-v17';
+const CACHE_NAME = 'lyriset-v18';
 const urlsToCache = [
   '/',
   '/index.html',
