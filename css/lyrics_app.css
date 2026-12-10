@@ -1784,3 +1784,102 @@ body.song-editing .lyrics-container {
         padding: 0.5rem 0.6rem;
     }
 }
+
+/* ===== Printing / Save as PDF ===== */
+@media print {
+    @page {
+        margin: 1.5cm;
+    }
+
+    /* Whatever theme is on screen, print dark ink on white paper.
+       !important beats theme values set inline by theme_config.js. */
+    :root,
+    :root[data-theme] {
+        --bg-primary: #fff !important;
+        --bg-secondary: #fff !important;
+        --text-primary: #000 !important;
+        --text-secondary: #333 !important;
+        --border-color: #999 !important;
+    }
+
+    html, body {
+        background: #fff !important;
+        color: #000 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    /* App chrome and editing UI */
+    .navbar,
+    .swipe-indicator,
+    .modal,
+    .modal-backdrop,
+    .inline-edit-header,
+    .inline-lyrics-editor {
+        display: none !important;
+    }
+
+    /* Undo the fit-to-screen layout so the song flows across pages */
+    .container,
+    .lyrics-main,
+    .lyrics-container {
+        position: static !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        visibility: visible !important;
+        background: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .title-container {
+        padding: 0 0 0.75em !important;
+    }
+
+    body.song-editing .song-title {
+        display: flex !important;
+    }
+
+    .song-title h3,
+    .song-title .artist,
+    .text-light,
+    .text-secondary {
+        color: #000 !important;
+    }
+
+    .song-title h3 {
+        font-size: 18pt;
+    }
+
+    .song-title .artist {
+        font-size: 13pt;
+    }
+
+    /* Auto-fit sets font size and column count inline; override for paper */
+    .lyrics {
+        font-size: 12pt !important;
+        line-height: 1.35;
+        column-count: 2 !important;
+        column-gap: 2em;
+        column-fill: balance !important;
+        height: auto !important;
+        overflow: visible !important;
+        opacity: 1 !important;
+        animation: none !important;
+        padding: 0 !important;
+        color: #000 !important;
+    }
+
+    .lyrics div {
+        white-space: pre-wrap !important;
+        width: auto !important;
+        break-inside: avoid;
+    }
+}
+

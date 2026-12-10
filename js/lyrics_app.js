@@ -1497,6 +1497,30 @@ function deleteSong() {
     }
 }
 
+/**
+ * Print the current song (the print dialog also offers "Save as PDF").
+ * Layout comes from the @media print rules in lyrics_app.css. The page
+ * title is set to "Song - Artist" so a saved PDF gets a sensible name.
+ */
+function printSong() {
+    const title = document.getElementById('songTitle')?.textContent || '';
+    if (!title || title === 'Select a Song') {
+        alert('Please select a song to print.');
+        return;
+    }
+    const artist = document.getElementById('songArtist')?.textContent || '';
+    const originalTitle = document.title;
+    document.title = artist ? `${title} - ${artist}` : title;
+    const restore = () => {
+        document.title = originalTitle;
+        window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+}
+
+window.printSong = printSong;
+
 // Export functions to window for HTML onclick handlers
 window.loadNextSong = loadNextSong;
 window.loadPrevSong = loadPrevSong;
