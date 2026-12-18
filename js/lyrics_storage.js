@@ -1,60 +1,63 @@
-// Add this function at the beginning of the file
+// Set once the default songs have been offered to this browser. After that
+// they are never loaded again, so a user who deletes songs (even all of them)
+// is never reset to the defaults and their data is never overwritten.
+const DEFAULTS_SEEDED_KEY = 'defaults-seeded';
+
+// True if localStorage holds at least one real song (an object with lyrics).
+function hasAnySongs() {
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || key === DEFAULTS_SEEDED_KEY) continue;
+        try {
+            const data = JSON.parse(localStorage.getItem(key));
+            if (data && typeof data.lyrics === 'string') return true;
+        } catch (e) {
+            // Not JSON (a plain setting) - not a song
+        }
+    }
+    return false;
+}
+
+// Seeds the default songs on a true first visit only. Never removes anything.
 async function loadDefaultSongs() {
     try {
-        // Check localStorage content before loading
-        const existingSongs = Object.keys(localStorage);
-        
-        const response = await fetch('../data/lyrics_data_2026-01-05.lyriset');
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const responseText = await response.text();
-        const songs = JSON.parse(responseText);
-
         // Clean up any old font size entries from previous versions
-        let cleanedCount = 0;
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const key = localStorage.key(i);
             if (key && (key.startsWith('lyrics-font-size-') || key === 'lyrics-font-size' || key.startsWith('lyrics-auto-fit-'))) {
                 localStorage.removeItem(key);
-                cleanedCount++;
             }
-        }
-        if (cleanedCount > 0) {
         }
 
-        // Only load default songs if localStorage has 3 or fewer songs (after cleanup)
-        const currentSongsCount = Object.keys(localStorage).filter(k => 
-            k !== 'lastViewedSong' && !k.startsWith('lyrics-font-size') && !k.startsWith('metronome-bpm-')
-        ).length;
-        
-        if (currentSongsCount <= 3) {
-            // Clear all except the cleanup we just did
-            const keysToRemove = [];
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (key && key !== 'lastViewedSong' && !key.startsWith('lyrics-font-size') && !key.startsWith('metronome-bpm-')) {
-                    keysToRemove.push(key);
-                }
-            }
-            keysToRemove.forEach(key => localStorage.removeItem(key));
-            
-            Object.entries(songs).forEach(([song, data]) => {
-                // Skip malformed/non-song entries (e.g. stale layout-cache data)
-                if (!data || typeof data.lyrics !== 'string') {
-                    return;
-                }
-                // Add set property if not present
-                if (!data.set) {
-                    data.set = 1;
-                }
-                localStorage.setItem(song, JSON.stringify(data));
-            });
-            window.updateSongDropdown(window.currentSetNumber);
-        } else {
+        if (localStorage.getItem(DEFAULTS_SEEDED_KEY)) return;
+
+        // Existing user from before this flag existed: keep their songs as-is
+        if (hasAnySongs()) {
+            localStorage.setItem(DEFAULTS_SEEDED_KEY, '1');
+            return;
         }
+
+        const response = await fetch('../data/lyrics_data_2026-01-05.lyriset');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const songs = JSON.parse(await response.text());
+
+        Object.entries(songs).forEach(([song, data]) => {
+            // Skip malformed/non-song entries (e.g. stale layout-cache data)
+            if (!data || typeof data.lyrics !== 'string') {
+                return;
+            }
+            if (!data.set) {
+                data.set = 1;
+            }
+            localStorage.setItem(song, JSON.stringify(data));
+        });
+
+        localStorage.setItem(DEFAULTS_SEEDED_KEY, '1');
+        window.updateSongDropdown(window.currentSetNumber);
     } catch (error) {
-        // Error loading default songs
+        // Error loading default songs; will retry on next load
     }
 }
 
@@ -170,7 +173,7 @@ function exportSongData() {
         const exportData = {};
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (!key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
+            if (key !== DEFAULTS_SEEDED_KEY && !key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
                 try {
                     exportData[key] = JSON.parse(localStorage.getItem(key));
                 } catch (e) {
@@ -210,6 +213,10 @@ function importSongData(file) {
                 const importData = JSON.parse(e.target.result);
 
                 Object.entries(importData).forEach(([key, value]) => {
+                    // Device-local flag, never imported
+                    if (key === DEFAULTS_SEEDED_KEY) {
+                        return;
+                    }
                     // Skip font size entries since we use auto-fit now
                     if (key.startsWith('lyrics-font-size-')) {
                         return;

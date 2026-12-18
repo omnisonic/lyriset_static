@@ -1622,6 +1622,18 @@ textarea.form-control:focus {
     box-shadow: 0 4px 10px var(--shadow);
 }
 
+#manageSongsModal .manage-delete-btn {
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0.5rem;
+}
+
+#manageSongsModal .manage-delete-btn:hover,
+#manageSongsModal .manage-delete-btn:focus-visible {
+    color: #dc3545;
+}
+
 #manageSongsModal .move-to-set-select {
     background-color: var(--input-bg);
     color: var(--text-primary);

@@ -5,7 +5,7 @@
 // touched by this feature) fall back to alphabetical sorting, so existing
 // sets keep behaving exactly as before until the user reorders/moves them.
 
-const RESERVED_KEYS = new Set(['lastViewedSong', 'theme-preference', 'set-names']);
+const RESERVED_KEYS = new Set(['lastViewedSong', 'theme-preference', 'set-names', 'defaults-seeded']);
 const RESERVED_PREFIXES = ['lyrics-font-size', 'metronome-bpm-', 'lyrics-layout-'];
 
 export function isReservedKey(key) {
@@ -89,6 +89,29 @@ export function moveSongToSet(title, destSet) {
         persistSetOrder(sourceSet, remaining);
     }
 
+    return true;
+}
+
+// Deletes a song and closes the gap it leaves in its set's order.
+// Returns true if a song was removed.
+export function deleteSongByTitle(title) {
+    if (isReservedKey(title)) return false;
+    const raw = localStorage.getItem(title);
+    if (!raw) return false;
+
+    let sourceSet;
+    try {
+        sourceSet = JSON.parse(raw).set;
+    } catch (e) {
+        return false;
+    }
+
+    localStorage.removeItem(title);
+
+    if (Number.isFinite(sourceSet)) {
+        const remaining = getSongsInSet(sourceSet).map(s => s.title);
+        persistSetOrder(sourceSet, remaining);
+    }
     return true;
 }
 
@@ -179,13 +202,48 @@ function renderManageSongsList(setNumber) {
             }
         });
 
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn btn-sm manage-delete-btn';
+        deleteBtn.title = 'Delete song';
+        deleteBtn.setAttribute('aria-label', `Delete ${song.title}`);
+        deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+        deleteBtn.addEventListener('click', function() {
+            if (!confirm(`Are you sure you want to delete "${song.title}"?`)) return;
+            deleteSongFromManager(song.title, setNumber);
+        });
+
         handle.addEventListener('pointerdown', e => onHandlePointerDown(e, li, list));
 
         li.appendChild(handle);
         li.appendChild(titleSpan);
         li.appendChild(select);
+        li.appendChild(deleteBtn);
         list.appendChild(li);
     });
+}
+
+function deleteSongFromManager(title, setNumber) {
+    const titleEl = document.getElementById('songTitle');
+    const wasDisplayed = !!titleEl && titleEl.textContent === title;
+
+    if (wasDisplayed && typeof window.exitEditMode === 'function') window.exitEditMode();
+    if (!deleteSongByTitle(title)) return;
+
+    renderManageSongsList(setNumber);
+
+    if (setNumber === window.currentSetNumber && typeof window.updateSongDropdown === 'function') {
+        window.updateSongDropdown(window.currentSetNumber, true);
+    }
+
+    // The song on screen is gone: show another from the current set, if any
+    if (wasDisplayed && typeof window.displayLyrics === 'function') {
+        window.displayLyrics('Select a Song', '', '');
+        const next = getSongsInSet(window.currentSetNumber)[0];
+        if (next && typeof window.autoFitLyrics === 'function') {
+            window.autoFitLyrics(next.title, next.artist, next.lyrics);
+        }
+    }
 }
 
 function onHandlePointerDown(e, rowEl, listEl) {
@@ -276,4 +334,5 @@ if (typeof document !== 'undefined') {
 window.getSongsInSet = getSongsInSet;
 window.persistSetOrder = persistSetOrder;
 window.moveSongToSet = moveSongToSet;
+window.deleteSongByTitle = deleteSongByTitle;
 window.renderManageSongsList = renderManageSongsList;

@@ -5,6 +5,7 @@ import {
   getSongsInSet,
   persistSetOrder,
   moveSongToSet,
+  deleteSongByTitle,
   computeInsertionIndex,
 } from './reorder_songs.js';
 
@@ -213,6 +214,45 @@ describe('reorder_songs', () => {
 
     it('returns false for a title that does not exist', () => {
       expect(moveSongToSet('Nonexistent', 2)).toBe(false);
+    });
+  });
+
+  describe('deleteSongByTitle', () => {
+    const put = (title, set, order) =>
+      window.localStorage.setItem(title, JSON.stringify({ artist: '', lyrics: title, set, order }));
+
+    it('removes the song and returns true', () => {
+      put('Song A', 1, 0);
+
+      expect(deleteSongByTitle('Song A')).toBe(true);
+      expect(window.localStorage.getItem('Song A')).toBeNull();
+    });
+
+    it('closes the gap in the set order', () => {
+      put('A', 1, 0);
+      put('B', 1, 1);
+      put('C', 1, 2);
+
+      deleteSongByTitle('B');
+
+      expect(getSongsInSet(1).map(s => [s.title, s.order])).toEqual([['A', 0], ['C', 1]]);
+    });
+
+    it('leaves other sets untouched', () => {
+      put('A', 1, 0);
+      put('X', 2, 5);
+
+      deleteSongByTitle('A');
+
+      expect(JSON.parse(window.localStorage.getItem('X')).order).toBe(5);
+    });
+
+    it('returns false for a missing song or a reserved key', () => {
+      window.localStorage.setItem('lastViewedSong', 'A');
+
+      expect(deleteSongByTitle('Nope')).toBe(false);
+      expect(deleteSongByTitle('lastViewedSong')).toBe(false);
+      expect(window.localStorage.getItem('lastViewedSong')).toBe('A');
     });
   });
 
