@@ -159,11 +159,11 @@ describe('renderResults', () => {
         document.body.innerHTML = '';
     });
 
-    it('shows "No songs found." when no songs match', () => {
+    it('shows "No songs found in your library." when no songs match', () => {
         renderResults('zzznomatch');
         const items = document.querySelectorAll('#searchResults li');
         expect(items).toHaveLength(1);
-        expect(items[0].textContent).toBe('No songs found.');
+        expect(items[0].textContent).toBe('No songs found in your library.');
     });
 
     it('renders one item per matching song', () => {

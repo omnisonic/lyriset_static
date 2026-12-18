@@ -108,13 +108,16 @@ describe('Add Song', () => {
       expect(saved.lyrics).toBe(multiline);
     });
 
-    it('should overwrite an existing song with the same title', () => {
+    it('should refuse to overwrite an existing song with the same title', () => {
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
       submitForm('My Song', 'Original Artist', 'Original lyrics');
       submitForm('My Song', 'Updated Artist', 'Updated lyrics');
 
       const saved = JSON.parse(localStorage.getItem('My Song'));
-      expect(saved.artist).toBe('Updated Artist');
-      expect(saved.lyrics).toBe('Updated lyrics');
+      expect(saved.artist).toBe('Original Artist');
+      expect(saved.lyrics).toBe('Original lyrics');
+      expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('already exists'));
+      alertSpy.mockRestore();
     });
   });
 
