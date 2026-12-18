@@ -108,8 +108,11 @@
                             <button class="btn btn-link nav-link flex-grow-1" onclick="deleteSong()" title="Delete Song">
                                 <i class="bi bi-trash"></i>
                             </button>
-                            <button class="btn btn-link nav-link flex-grow-1" onclick="openEditModal()" title="Edit Song">
+                            <button class="btn btn-link nav-link flex-grow-1" id="editSongButton" onclick="toggleEditMode()" title="Edit Song">
                                 <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-link nav-link flex-grow-1" id="printSongButton" onclick="printSong()" title="Print / Save as PDF">
+                                <i class="bi bi-printer"></i>
                             </button>
                             <input type="file" id="importFileInput" accept=".lyriset" style="display: none;" onchange="handleImportFile(event)">
                         </div>
@@ -168,7 +171,7 @@
     <!-- Lyrics Modal -->
     <div class="modal fade" id="lyricsModal" tabindex="-1" aria-labelledby="lyricsModalLabel"
         aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="lyricsModalLabel">Add Song</h5>

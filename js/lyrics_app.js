@@ -554,6 +554,12 @@ function autoFitLyrics(song, artist, lyrics, skipDisplay = false) {
         return;
     }
 
+    // Switching to a different song while editing in place: ask before
+    // discarding unsaved changes, and stay put if the user says no.
+    if (!skipDisplay && typeof window.leaveEditModeFor === 'function' && !window.leaveEditModeFor(song)) {
+        return;
+    }
+
     // On resize we skip re-rendering (content unchanged, just recalculate sizing)
     if (!skipDisplay) {
         displayLyrics(song, artist, lyrics);
@@ -844,6 +850,69 @@ if (typeof window !== 'undefined') {
     window.displayLyrics = displayLyrics;
 }
 
+/**
+ * Save a song to localStorage, render it, and refresh the song list.
+ * Shared by the Add Song modal and in-place edit mode.
+ * Returns the saved title, or null if nothing was saved.
+ */
+function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '', formType = 'add' }) {
+    song = (song || '').trim();
+    artist = (artist || '').trim();
+    targetSet = parseInt(targetSet) || window.currentSetNumber || 1;
+    const lyrics = moveChordsToTop((rawLyrics || '').trim());
+
+    if (!song || !lyrics) return null;
+
+    const titleToSave = song;
+    const renaming = formType === 'edit' && originalTitle && originalTitle !== titleToSave;
+
+    // Block overwriting an existing song when adding, or when an edit
+    // renames a song onto another existing title
+    if ((formType === 'add' || renaming) && localStorage.getItem(titleToSave)) {
+        alert(`"${titleToSave}" already exists. Please use a different title or edit the existing song.`);
+        return null;
+    }
+
+    // Preserve order when editing within the same set; otherwise
+    // append to the end of the target set's order. Read the
+    // previous entry before it may be removed below.
+    let order;
+    if (formType === 'edit') {
+        try {
+            const previous = JSON.parse(localStorage.getItem(originalTitle || titleToSave) || 'null');
+            if (previous && previous.set === targetSet && Number.isFinite(previous.order)) {
+                order = previous.order;
+            }
+        } catch (e) {
+            // Fall through to appended order below
+        }
+    }
+
+    // If title changed during edit, remove old entry
+    if (renaming) {
+        localStorage.removeItem(originalTitle);
+    }
+
+    if (order === undefined) {
+        const existing = getSongsInSet(targetSet);
+        order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
+    }
+
+    localStorage.setItem(titleToSave, JSON.stringify({ artist, lyrics, set: targetSet, order }));
+
+    autoFitLyrics(titleToSave, artist, lyrics);
+
+    if (typeof updateSongDropdown === 'function') {
+        updateSongDropdown(targetSet);
+    }
+
+    return titleToSave;
+}
+
+if (typeof window !== 'undefined') {
+    window.saveSongEntry = saveSongEntry;
+}
+
 function loadLastViewedSong() {
     const lastViewedSong = localStorage.getItem('lastViewedSong');
     if (lastViewedSong && lastViewedSong !== 'Select a Song') {
@@ -908,57 +977,15 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
 
             try {
-                const song = document.getElementById('songInput').value.trim();
-                const artist = document.getElementById('artistInput').value.trim();
-                const lyrics = moveChordsToTop(document.getElementById('lyricsText').value.trim());
-
-                if (!song || !lyrics) return;
-
-                const targetSet = parseInt(document.getElementById('setSelect')?.value) || window.currentSetNumber || 1;
-                const originalTitle = document.getElementById('originalSongTitle')?.value || '';
-                const formType = document.getElementById('formType')?.value || 'add';
-                const titleToSave = song;
-
-                // Block overwriting an existing song when adding (not editing)
-                if (formType === 'add' && localStorage.getItem(titleToSave)) {
-                    alert(`"${titleToSave}" already exists. Please use a different title or edit the existing song.`);
-                    return;
-                }
-
-                // Preserve order when editing within the same set; otherwise
-                // append to the end of the target set's order. Read the
-                // previous entry before it may be removed below.
-                let order;
-                if (formType === 'edit') {
-                    try {
-                        const previous = JSON.parse(localStorage.getItem(originalTitle || titleToSave) || 'null');
-                        if (previous && previous.set === targetSet && Number.isFinite(previous.order)) {
-                            order = previous.order;
-                        }
-                    } catch (e) {
-                        // Fall through to appended order below
-                    }
-                }
-
-                // If title changed during edit, remove old entry
-                if (formType === 'edit' && originalTitle && originalTitle !== titleToSave) {
-                    localStorage.removeItem(originalTitle);
-                }
-
-                if (order === undefined) {
-                    const existing = getSongsInSet(targetSet);
-                    order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
-                }
-
-                localStorage.setItem(titleToSave, JSON.stringify({ artist, lyrics, set: targetSet, order }));
-
-                // Auto-fit the saved song
-                autoFitLyrics(titleToSave, artist, lyrics);
-
-                // Update dropdown
-                if (typeof updateSongDropdown === 'function') {
-                    updateSongDropdown(targetSet);
-                }
+                const saved = saveSongEntry({
+                    song: document.getElementById('songInput').value,
+                    artist: document.getElementById('artistInput').value,
+                    rawLyrics: document.getElementById('lyricsText').value,
+                    targetSet: parseInt(document.getElementById('setSelect')?.value) || window.currentSetNumber || 1,
+                    originalTitle: document.getElementById('originalSongTitle')?.value || '',
+                    formType: document.getElementById('formType')?.value || 'add'
+                });
+                if (!saved) return;
 
                 // Reset form and close modal
                 e.target.reset();
@@ -1373,6 +1400,12 @@ document.addEventListener('keydown', function(event) {
     const lyricsModal = document.getElementById('lyricsModal');
     const editLyricsModal = document.getElementById('editLyricsModal');
 
+    // Let arrow keys move the caret when typing (e.g. in-place edit mode)
+    const target = event.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+        return;
+    }
+
     // Only process arrow keys if no modals are open
     if (lyricsModal && lyricsModal.classList.contains('show')) {
         return;
@@ -1417,6 +1450,8 @@ function deleteSong() {
         return;
     }
 
+    if (typeof window.exitEditMode === 'function') window.exitEditMode();
+
     localStorage.removeItem(currentSong);
     updateSongDropdown(window.currentSetNumber);
     displayLyrics('Select a Song', '', '');
@@ -1429,6 +1464,30 @@ function deleteSong() {
         autoFitLyrics(nextSong, songData.artist, songData.lyrics);
     }
 }
+
+/**
+ * Print the current song (the print dialog also offers "Save as PDF").
+ * Layout comes from the @media print rules in lyrics_app.css. The page
+ * title is set to "Song - Artist" so a saved PDF gets a sensible name.
+ */
+function printSong() {
+    const title = document.getElementById('songTitle')?.textContent || '';
+    if (!title || title === 'Select a Song') {
+        alert('Please select a song to print.');
+        return;
+    }
+    const artist = document.getElementById('songArtist')?.textContent || '';
+    const originalTitle = document.title;
+    document.title = artist ? `${title} - ${artist}` : title;
+    const restore = () => {
+        document.title = originalTitle;
+        window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+}
+
+window.printSong = printSong;
 
 // Export functions to window for HTML onclick handlers
 window.loadNextSong = loadNextSong;
