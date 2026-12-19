@@ -83,6 +83,18 @@ lyriset_static/
 - **Auto-fit Support**: Uses `--optimal-*` variables for dynamic layout
 - **Dark Mode**: Uses `@media (prefers-color-scheme: dark)` and `[data-theme="dark"]`
 
+## Sync (optional cloud copy)
+
+localStorage is always the working copy; signing in adds a server copy (the separate `lyriset_api` Django project, protocol in its `SYNC.md`).
+
+- **`js/song_store.js`** - the ONLY place that writes or deletes songs. Gives each song a stable `id` and an `updatedAt`, records deletions as tombstones (`deleted-songs`), and fires `lyriset:songs-changed`. Never call `localStorage.setItem/removeItem` for a song directly.
+- **`js/song_ids.js`** - `newSongId()`.
+- **`js/sync.js`** - engine: pushes songs newer than `sync-state.pushed[id]`, pulls changes since the cursor, last-write-wins by `updatedAt`, keeps both songs as "(conflicted copy)" when two different songs share a title. Untouched default songs (no `updatedAt`, still matching the default file) are never uploaded.
+- **`js/sync_ui.js`** - the cloud icon and Sync modal.
+- **`sync-*` localStorage keys** hold the sign-in token and bookkeeping. They must never appear in `.lyriset` exports (export/import skip them).
+- Local timestamps are always strictly newer than the version they replace, so a slow clock can't make an edit or delete lose.
+- Local dev: the app talks to `http://localhost:8001` on localhost, `https://api.lyriset.com` otherwise (override with the `sync-api-url` localStorage key).
+
 ## Testing
 
 **Vitest** is used for testing with jsdom environment.

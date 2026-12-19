@@ -880,11 +880,13 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
     let order;
     // The id stays with the song across edits and renames
     let id;
+    let previousUpdatedAt;
     if (formType === 'edit') {
         try {
             const previous = JSON.parse(localStorage.getItem(originalTitle || titleToSave) || 'null');
             if (previous && typeof previous.id === 'string' && previous.id) {
                 id = previous.id;
+                previousUpdatedAt = previous.updatedAt;
             }
             if (previous && previous.set === targetSet && Number.isFinite(previous.order)) {
                 order = previous.order;
@@ -904,7 +906,7 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
         order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
     }
 
-    saveSong(titleToSave, { id, artist, lyrics, set: targetSet, order });
+    saveSong(titleToSave, { id, artist, lyrics, set: targetSet, order, updatedAt: previousUpdatedAt });
 
     autoFitLyrics(titleToSave, artist, lyrics);
 
@@ -1418,6 +1420,10 @@ document.addEventListener('keydown', function(event) {
     }
 
     if (editLyricsModal && editLyricsModal.classList.contains('show')) {
+        return;
+    }
+
+    if (document.querySelector('.modal.show')) {
         return;
     }
 

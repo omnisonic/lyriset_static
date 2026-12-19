@@ -12,16 +12,38 @@
 import { newSongId } from './song_ids.js';
 
 export const TOMBSTONES_KEY = 'deleted-songs';
+export const DEFAULT_SONGS_URL = '../data/lyrics_data_2026-01-05.lyriset';
+export const SONGS_CHANGED_EVENT = 'lyriset:songs-changed';
 
 const RESERVED_KEYS = new Set([
     'lastViewedSong', 'theme-preference', 'set-names', 'defaults-seeded', TOMBSTONES_KEY
 ]);
-const RESERVED_PREFIXES = ['lyrics-font-size', 'metronome-bpm-', 'lyrics-layout-'];
+// 'sync-' holds the sign-in token and sync bookkeeping: never songs, never exported
+const RESERVED_PREFIXES = ['lyrics-font-size', 'metronome-bpm-', 'lyrics-layout-', 'sync-'];
 
 export function isReservedKey(key) {
     if (!key) return true;
     if (RESERVED_KEYS.has(key)) return true;
     return RESERVED_PREFIXES.some(prefix => key.startsWith(prefix));
+}
+
+// Lets other modules (sync) know a song was saved or deleted.
+function notifyChanged() {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new Event(SONGS_CHANGED_EVENT));
+    }
+}
+
+// Every stored song in every set, as { title, ...songFields }.
+export function listSongs() {
+    const songs = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (isReservedKey(key)) continue;
+        const data = readSong(key);
+        if (data) songs.push({ title: key, ...data });
+    }
+    return songs;
 }
 
 // The stored song under `title`, or null if there is none (or it is not a song).
@@ -53,10 +75,18 @@ function writeTombstones(tombstones) {
     }
 }
 
-function addTombstone(id, title) {
+function addTombstone(id, title, deletedAt = Date.now()) {
     const tombstones = getTombstones();
-    tombstones[id] = { title, deletedAt: Date.now() };
+    tombstones[id] = { title, deletedAt };
     writeTombstones(tombstones);
+}
+
+// A change made here must count as newer than the version it started from,
+// even if this device's clock runs behind the one that wrote that version
+// (or the edit lands in the same millisecond). Otherwise sync would treat
+// the edit or delete as older than what the server already has.
+function newerThan(previousTime) {
+    return Math.max(Date.now(), (Number(previousTime) || 0) + 1);
 }
 
 // Saves a song under `title`. Assigns an id if it has none and stamps
@@ -67,9 +97,13 @@ function addTombstone(id, title) {
 export function saveSong(title, data, { touch = true } = {}) {
     const out = { ...data };
     if (!out.id) out.id = newSongId();
-    if (touch) out.updatedAt = Date.now();
 
     const previous = readSong(title);
+    if (touch) {
+        const sameSong = previous && previous.id === out.id;
+        out.updatedAt = newerThan(Math.max(Number(data.updatedAt) || 0, sameSong ? Number(previous.updatedAt) || 0 : 0));
+    }
+
     if (previous && previous.id && previous.id !== out.id) {
         addTombstone(previous.id, title);
     }
@@ -81,6 +115,7 @@ export function saveSong(title, data, { touch = true } = {}) {
         delete tombstones[out.id];
         writeTombstones(tombstones);
     }
+    notifyChanged();
     return out;
 }
 
@@ -89,7 +124,8 @@ export function deleteSong(title) {
     const song = readSong(title);
     if (!song) return false;
     localStorage.removeItem(title);
-    if (song.id) addTombstone(song.id, title);
+    if (song.id) addTombstone(song.id, title, newerThan(song.updatedAt));
+    notifyChanged();
     return true;
 }
 

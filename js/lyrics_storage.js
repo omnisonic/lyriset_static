@@ -1,4 +1,4 @@
-import { ensureSongIds, saveSong, TOMBSTONES_KEY } from './song_store.js';
+import { ensureSongIds, saveSong, TOMBSTONES_KEY, DEFAULT_SONGS_URL } from './song_store.js';
 
 // Set once the default songs have been offered to this browser. After that
 // they are never loaded again, so a user who deletes songs (even all of them)
@@ -21,7 +21,17 @@ function hasAnySongs() {
 }
 
 // Seeds the default songs on a true first visit only. Never removes anything.
-async function loadDefaultSongs() {
+// Callers that arrive while a run is in progress share it, so two callers
+// can't both seed.
+let defaultsRun = null;
+function loadDefaultSongs() {
+    if (!defaultsRun) {
+        defaultsRun = seedDefaultSongs().finally(() => { defaultsRun = null; });
+    }
+    return defaultsRun;
+}
+
+async function seedDefaultSongs() {
     try {
         // Clean up any old font size entries from previous versions
         for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -42,7 +52,7 @@ async function loadDefaultSongs() {
             return;
         }
 
-        const response = await fetch('../data/lyrics_data_2026-01-05.lyriset');
+        const response = await fetch(DEFAULT_SONGS_URL);
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -180,7 +190,7 @@ function exportSongData() {
         const exportData = {};
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key !== DEFAULTS_SEEDED_KEY && key !== TOMBSTONES_KEY && !key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
+            if (key !== DEFAULTS_SEEDED_KEY && key !== TOMBSTONES_KEY && !key.startsWith('sync-') && !key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
                 try {
                     exportData[key] = JSON.parse(localStorage.getItem(key));
                 } catch (e) {
@@ -221,7 +231,7 @@ function importSongData(file) {
 
                 Object.entries(importData).forEach(([key, value]) => {
                     // Device-local flag, never imported
-                    if (key === DEFAULTS_SEEDED_KEY || key === TOMBSTONES_KEY) {
+                    if (key === DEFAULTS_SEEDED_KEY || key === TOMBSTONES_KEY || key.startsWith('sync-')) {
                         return;
                     }
                     // Skip font size entries since we use auto-fit now

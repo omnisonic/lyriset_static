@@ -47,6 +47,20 @@ describe('song_store', () => {
       expect(read('A').updatedAt).toBe(Date.now());
     });
 
+    it('stamps an edit newer than the version it replaces, even if this clock is behind', () => {
+      saveSong('A', { id: 'x', lyrics: 'a', set: 1, updatedAt: Date.now() + 3_600_000 }, { touch: false });
+
+      const edited = saveSong('A', { id: 'x', lyrics: 'b', set: 1 });
+
+      expect(edited.updatedAt).toBe(Date.now() + 3_600_000 + 1);
+    });
+
+    it('stamps a renamed song newer than its old version when given the old updatedAt', () => {
+      const edited = saveSong('New Name', { id: 'x', lyrics: 'a', set: 1, updatedAt: 5_000_000_000_000 });
+
+      expect(edited.updatedAt).toBe(5_000_000_000_001);
+    });
+
     it('does not stamp updatedAt when touch is false', () => {
       saveSong('A', { lyrics: 'a', set: 1 }, { touch: false });
       expect(read('A').updatedAt).toBeUndefined();
@@ -86,7 +100,20 @@ describe('song_store', () => {
       expect(deleteSong('A')).toBe(true);
 
       expect(localStorage.getItem('A')).toBeNull();
-      expect(getTombstones()).toEqual({ x: { title: 'A', deletedAt: Date.now() } });
+      expect(getTombstones().x).toMatchObject({ title: 'A' });
+      expect(getTombstones().x.deletedAt).toBeGreaterThan(0);
+    });
+
+    it('stamps a delete newer than the song it deletes, even in the same millisecond', () => {
+      const saved = saveSong('A', { id: 'x', lyrics: 'a', set: 1 });
+      deleteSong('A');
+      expect(getTombstones().x.deletedAt).toBe(saved.updatedAt + 1);
+    });
+
+    it('stamps a delete newer than the song even if this clock is behind', () => {
+      saveSong('A', { id: 'x', lyrics: 'a', set: 1, updatedAt: Date.now() + 3_600_000 }, { touch: false });
+      deleteSong('A');
+      expect(getTombstones().x.deletedAt).toBe(Date.now() + 3_600_000 + 1);
     });
 
     it('returns false and records nothing for a missing song', () => {

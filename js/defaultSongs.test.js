@@ -108,6 +108,16 @@ describe('loadDefaultSongs', () => {
     expect(localStorage.getItem('Default One')).toBeNull();
   });
 
+  it('two callers at once seed only once, so ids stay stable', async () => {
+    await Promise.all([window.loadDefaultSongs(), window.loadDefaultSongs()]);
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    const id = JSON.parse(localStorage.getItem('Default One')).id;
+    await window.loadDefaultSongs();
+    expect(JSON.parse(localStorage.getItem('Default One')).id).toBe(id);
+    expect(localStorage.getItem('deleted-songs')).toBeNull();
+  });
+
   it('seeds defaults without an updatedAt, so they read as untouched', async () => {
     await window.loadDefaultSongs();
 
@@ -137,6 +147,19 @@ describe('importSongData', () => {
     await window.importSongData(fileOf({ 'Song': { artist: '', lyrics: 'a', set: 1 } }));
 
     expect(JSON.parse(localStorage.getItem('Song')).id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('never imports a sign-in token or sync bookkeeping from a file', async () => {
+    await window.importSongData(fileOf({
+      'Song': { artist: '', lyrics: 'a', set: 1 },
+      'sync-token': 'stolen-token',
+      'sync-account': 'someone-else',
+      'sync-state': { cursor: 'x', pushed: {} }
+    }));
+
+    expect(localStorage.getItem('sync-token')).toBeNull();
+    expect(localStorage.getItem('sync-account')).toBeNull();
+    expect(localStorage.getItem('sync-state')).toBeNull();
   });
 
   it('never imports the device-local tombstone list or seeded flag', async () => {

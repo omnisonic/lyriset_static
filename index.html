@@ -92,6 +92,12 @@
                     </li>
 
                     <li class="nav-item">
+                        <button class="btn btn-link nav-link w-auto min-w-50 max-w-70" id="syncNavButton" data-bs-toggle="modal" data-bs-target="#syncModal" title="Sync">
+                            <i class="bi bi-cloud" id="syncNavIcon"></i>
+                        </button>
+                    </li>
+
+                    <li class="nav-item">
                         <button class="btn btn-link nav-link w-auto min-w-50 max-w-70" data-bs-toggle="modal" data-bs-target="#manageSongsModal" title="Manage Songs">
                             <i class="bi bi-list-ol"></i>
                         </button>
@@ -407,6 +413,45 @@
         </div>
     </div>
 
+    <!-- Sync Modal -->
+    <div class="modal fade" id="syncModal" tabindex="-1" aria-labelledby="syncModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="syncModalLabel">Sync</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="syncSignedOut">
+                        <p class="text-muted small">Sign in to keep your songs in step across your devices. Your songs always stay on this device too, so the app works without a connection.</p>
+                        <form id="syncLoginForm" autocomplete="on">
+                            <div class="mb-3">
+                                <label class="form-label" for="syncUsername">Username</label>
+                                <input type="text" class="form-control border-0" id="syncUsername" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="syncPassword">Password</label>
+                                <input type="password" class="form-control border-0" id="syncPassword" autocomplete="current-password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100" id="syncLoginButton">Sign in</button>
+                        </form>
+                    </div>
+                    <div id="syncSignedIn" hidden>
+                        <p class="mb-1">Signed in as <strong id="syncUser"></strong></p>
+                        <p class="text-muted small mb-1" id="syncLastSync"></p>
+                        <p class="text-muted small mb-3" id="syncPending"></p>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary flex-grow-1" id="syncNowButton">Sync now</button>
+                            <button type="button" class="btn btn-outline-secondary" id="syncSignOutButton">Sign out</button>
+                        </div>
+                        <p class="text-muted small mt-3 mb-0">Signing out keeps your songs on this device.</p>
+                    </div>
+                    <p class="small mt-3 mb-0" id="syncMessage" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Manage Songs Modal -->
     <div class="modal fade" id="manageSongsModal" tabindex="-1" aria-labelledby="manageSongsModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -452,6 +497,7 @@
     <script src="js/reset_autofit.js"></script>
     <script src="js/edit.js"></script>
     <script type="module" src="js/search.js"></script>
+    <script type="module" src="js/sync_ui.js"></script>
 
 
     <script>

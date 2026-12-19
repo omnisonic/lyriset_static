@@ -1935,3 +1935,42 @@ body.song-editing .lyrics-container {
     }
 }
 
+
+
+/* ===== Sync modal ===== */
+#syncModal .modal-body label {
+    color: var(--text-primary);
+}
+
+#syncModal .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border) !important;
+}
+
+#syncModal .btn-primary {
+    background-color: var(--button-bg);
+    color: var(--text-primary);
+    border: none;
+}
+
+#syncModal .btn-primary:hover {
+    background-color: var(--button-hover);
+}
+
+#syncModal .btn-outline-secondary {
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+#syncModal #syncMessage.sync-error {
+    color: #dc3545;
+}
+
+.navbar #syncNavIcon.sync-busy {
+    animation: sync-pulse 1s ease-in-out infinite;
+}
+
+@keyframes sync-pulse {
+    50% { opacity: 0.35; }
+}
