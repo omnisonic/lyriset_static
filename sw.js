@@ -1,5 +1,5 @@
 // BUMP THIS VERSION ON EVERY DEPLOY to force cache refresh on all devices
-const CACHE_NAME = 'lyriset-v21';
+const CACHE_NAME = 'lyriset-v22';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -13,6 +13,7 @@ const urlsToCache = [
   '/js/reset_autofit.js',
   '/js/edit.js',
   '/js/reorder_songs.js',
+  '/js/song_ids.js',
   '/js/search.js',
   '/theme_config.js',
   '/favicon.png'

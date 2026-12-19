@@ -1,6 +1,7 @@
 import { cleanLyrics } from './clean_lyrics.js';
 import { extractChords, renderChordSummary, moveChordsAboveLines, moveChordsToTop, alignChordsToLyrics, splitLongLine } from './chord_diagrams.js';
 import { getSongsInSet } from './reorder_songs.js';
+import { newSongId } from './song_ids.js';
 window.cleanLyrics = cleanLyrics;
 window.moveChordsAboveLines = moveChordsAboveLines;
 window.moveChordsToTop = moveChordsToTop;
@@ -877,9 +878,14 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
     // append to the end of the target set's order. Read the
     // previous entry before it may be removed below.
     let order;
+    // The id stays with the song across edits and renames
+    let id;
     if (formType === 'edit') {
         try {
             const previous = JSON.parse(localStorage.getItem(originalTitle || titleToSave) || 'null');
+            if (previous && typeof previous.id === 'string' && previous.id) {
+                id = previous.id;
+            }
             if (previous && previous.set === targetSet && Number.isFinite(previous.order)) {
                 order = previous.order;
             }
@@ -887,6 +893,7 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
             // Fall through to appended order below
         }
     }
+    if (!id) id = newSongId();
 
     // If title changed during edit, remove old entry
     if (renaming) {
@@ -898,7 +905,7 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
         order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
     }
 
-    localStorage.setItem(titleToSave, JSON.stringify({ artist, lyrics, set: targetSet, order }));
+    localStorage.setItem(titleToSave, JSON.stringify({ id, artist, lyrics, set: targetSet, order }));
 
     autoFitLyrics(titleToSave, artist, lyrics);
 

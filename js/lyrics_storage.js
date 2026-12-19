@@ -1,3 +1,5 @@
+import { ensureSongIds } from './song_ids.js';
+
 // Set once the default songs have been offered to this browser. After that
 // they are never loaded again, so a user who deletes songs (even all of them)
 // is never reset to the defaults and their data is never overwritten.
@@ -29,6 +31,9 @@ async function loadDefaultSongs() {
             }
         }
 
+        // Give songs from before ids existed their permanent id
+        ensureSongIds();
+
         if (localStorage.getItem(DEFAULTS_SEEDED_KEY)) return;
 
         // Existing user from before this flag existed: keep their songs as-is
@@ -54,6 +59,7 @@ async function loadDefaultSongs() {
             localStorage.setItem(song, JSON.stringify(data));
         });
 
+        ensureSongIds();
         localStorage.setItem(DEFAULTS_SEEDED_KEY, '1');
         window.updateSongDropdown(window.currentSetNumber);
     } catch (error) {
@@ -232,6 +238,7 @@ function importSongData(file) {
                     localStorage.setItem(key, JSON.stringify(value));
                 });
 
+                ensureSongIds();
                 window.updateSongDropdown(window.currentSetNumber);
                 resolve(Object.keys(importData).length);
             } catch (e) {

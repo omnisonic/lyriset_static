@@ -37,6 +37,23 @@ describe('loadDefaultSongs', () => {
     expect(window.updateSongDropdown).toHaveBeenCalled();
   });
 
+  it('gives seeded default songs ids', async () => {
+    await window.loadDefaultSongs();
+
+    expect(JSON.parse(localStorage.getItem('Default One')).id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(JSON.parse(localStorage.getItem('Default Two')).id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('adds ids to an existing user\'s songs without changing them', async () => {
+    localStorage.setItem('My Song', song('mine'));
+
+    await window.loadDefaultSongs();
+
+    const saved = JSON.parse(localStorage.getItem('My Song'));
+    expect(saved.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(saved.lyrics).toBe('mine');
+  });
+
   it('does not wipe settings when seeding', async () => {
     localStorage.setItem('theme-preference', 'dark');
     localStorage.setItem('set-names', JSON.stringify({ 1: 'Opener' }));

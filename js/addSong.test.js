@@ -28,6 +28,7 @@ describe('Add Song', () => {
         <input id="artistInput" type="text" />
         <textarea id="lyricsText"></textarea>
         <input type="hidden" id="formType" value="add" />
+        <input type="hidden" id="originalSongTitle" value="" />
         <button type="submit">Submit</button>
       </form>
       <div id="lyricsModal"></div>
@@ -62,6 +63,7 @@ describe('Add Song', () => {
     document.getElementById('artistInput').value = '';
     document.getElementById('lyricsText').value = '';
     document.getElementById('formType').value = 'add';
+    document.getElementById('originalSongTitle').value = '';
   });
 
   describe('Form handler is wired up', () => {
@@ -77,6 +79,7 @@ describe('Add Song', () => {
 
       const saved = JSON.parse(localStorage.getItem('Amazing Grace'));
       expect(saved).toEqual({
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         artist: 'John Newton',
         lyrics: 'Amazing grace how sweet the sound',
         set: 1,
@@ -118,6 +121,50 @@ describe('Add Song', () => {
       expect(saved.lyrics).toBe('Original lyrics');
       expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('already exists'));
       alertSpy.mockRestore();
+    });
+  });
+
+  describe('Song ids', () => {
+    const setForm = (type, original = '') => {
+      document.getElementById('formType').value = type;
+      document.getElementById('originalSongTitle').value = original;
+    };
+
+    it('gives a new song an id', () => {
+      submitForm('Fresh Song', 'Artist', 'Lyrics');
+
+      expect(JSON.parse(localStorage.getItem('Fresh Song')).id).toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it('keeps the same id when a song is edited', () => {
+      submitForm('Edit Me', 'Artist', 'Original lyrics');
+      const id = JSON.parse(localStorage.getItem('Edit Me')).id;
+
+      setForm('edit', 'Edit Me');
+      submitForm('Edit Me', 'Artist', 'Changed lyrics');
+
+      const saved = JSON.parse(localStorage.getItem('Edit Me'));
+      expect(saved.lyrics).toBe('Changed lyrics');
+      expect(saved.id).toBe(id);
+    });
+
+    it('keeps the same id when a song is renamed', () => {
+      submitForm('Old Name', 'Artist', 'Lyrics');
+      const id = JSON.parse(localStorage.getItem('Old Name')).id;
+
+      setForm('edit', 'Old Name');
+      submitForm('New Name', 'Artist', 'Lyrics');
+
+      expect(localStorage.getItem('Old Name')).toBeNull();
+      expect(JSON.parse(localStorage.getItem('New Name')).id).toBe(id);
+    });
+
+    it('gives songs added separately different ids', () => {
+      submitForm('Song One', 'Artist', 'Lyrics');
+      submitForm('Song Two', 'Artist', 'Lyrics');
+
+      expect(JSON.parse(localStorage.getItem('Song One')).id)
+        .not.toBe(JSON.parse(localStorage.getItem('Song Two')).id);
     });
   });
 
