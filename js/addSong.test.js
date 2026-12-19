@@ -80,6 +80,7 @@ describe('Add Song', () => {
       const saved = JSON.parse(localStorage.getItem('Amazing Grace'));
       expect(saved).toEqual({
         id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        updatedAt: expect.any(Number),
         artist: 'John Newton',
         lyrics: 'Amazing grace how sweet the sound',
         set: 1,
@@ -157,6 +158,15 @@ describe('Add Song', () => {
 
       expect(localStorage.getItem('Old Name')).toBeNull();
       expect(JSON.parse(localStorage.getItem('New Name')).id).toBe(id);
+    });
+
+    it('does not record a deletion when a song is renamed', () => {
+      submitForm('Old Name', 'Artist', 'Lyrics');
+
+      setForm('edit', 'Old Name');
+      submitForm('New Name', 'Artist', 'Lyrics');
+
+      expect(localStorage.getItem('deleted-songs')).toBeNull();
     });
 
     it('gives songs added separately different ids', () => {

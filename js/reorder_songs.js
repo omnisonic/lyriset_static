@@ -5,14 +5,9 @@
 // touched by this feature) fall back to alphabetical sorting, so existing
 // sets keep behaving exactly as before until the user reorders/moves them.
 
-const RESERVED_KEYS = new Set(['lastViewedSong', 'theme-preference', 'set-names', 'defaults-seeded']);
-const RESERVED_PREFIXES = ['lyrics-font-size', 'metronome-bpm-', 'lyrics-layout-'];
+import { isReservedKey, saveSong, deleteSong } from './song_store.js';
 
-export function isReservedKey(key) {
-    if (!key) return true;
-    if (RESERVED_KEYS.has(key)) return true;
-    return RESERVED_PREFIXES.some(prefix => key.startsWith(prefix));
-}
+export { isReservedKey };
 
 // Single source of truth for "songs in set N, in display order".
 export function getSongsInSet(setNumber) {
@@ -48,9 +43,9 @@ export function persistSetOrder(setNumber, orderedTitles) {
         if (!raw) return;
         try {
             const data = JSON.parse(raw);
-            if (data.set !== setNumber) return;
+            if (data.set !== setNumber || data.order === index) return;
             data.order = index;
-            localStorage.setItem(title, JSON.stringify(data));
+            saveSong(title, data);
         } catch (e) {
             // Skip malformed entries
         }
@@ -82,7 +77,7 @@ export function moveSongToSet(title, destSet) {
 
     data.set = destSet;
     data.order = maxOrder + 1;
-    localStorage.setItem(title, JSON.stringify(data));
+    saveSong(title, data);
 
     if (Number.isFinite(sourceSet)) {
         const remaining = getSongsInSet(sourceSet).map(s => s.title);
@@ -106,7 +101,7 @@ export function deleteSongByTitle(title) {
         return false;
     }
 
-    localStorage.removeItem(title);
+    deleteSong(title);
 
     if (Number.isFinite(sourceSet)) {
         const remaining = getSongsInSet(sourceSet).map(s => s.title);

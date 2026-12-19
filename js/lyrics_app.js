@@ -1,7 +1,7 @@
 import { cleanLyrics } from './clean_lyrics.js';
 import { extractChords, renderChordSummary, moveChordsAboveLines, moveChordsToTop, alignChordsToLyrics, splitLongLine } from './chord_diagrams.js';
 import { getSongsInSet } from './reorder_songs.js';
-import { newSongId } from './song_ids.js';
+import { saveSong, deleteSong as deleteStoredSong, forgetTitle } from './song_store.js';
 window.cleanLyrics = cleanLyrics;
 window.moveChordsAboveLines = moveChordsAboveLines;
 window.moveChordsToTop = moveChordsToTop;
@@ -893,11 +893,10 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
             // Fall through to appended order below
         }
     }
-    if (!id) id = newSongId();
 
     // If title changed during edit, remove old entry
     if (renaming) {
-        localStorage.removeItem(originalTitle);
+        forgetTitle(originalTitle);
     }
 
     if (order === undefined) {
@@ -905,7 +904,7 @@ function saveSongEntry({ song, artist, rawLyrics, targetSet, originalTitle = '',
         order = existing.reduce((max, s) => Math.max(max, Number.isFinite(s.order) ? s.order : -1), -1) + 1;
     }
 
-    localStorage.setItem(titleToSave, JSON.stringify({ id, artist, lyrics, set: targetSet, order }));
+    saveSong(titleToSave, { id, artist, lyrics, set: targetSet, order });
 
     autoFitLyrics(titleToSave, artist, lyrics);
 
@@ -1459,7 +1458,7 @@ function deleteSong() {
 
     if (typeof window.exitEditMode === 'function') window.exitEditMode();
 
-    localStorage.removeItem(currentSong);
+    deleteStoredSong(currentSong);
     updateSongDropdown(window.currentSetNumber);
     displayLyrics('Select a Song', '', '');
 

@@ -1,6 +1,7 @@
 // songIds.test.js — stable song ids
 import { describe, it, expect, beforeEach } from 'vitest';
-import { newSongId, ensureSongIds } from './song_ids.js';
+import { newSongId } from './song_ids.js';
+import { ensureSongIds } from './song_store.js';
 import { persistSetOrder, moveSongToSet } from './reorder_songs.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

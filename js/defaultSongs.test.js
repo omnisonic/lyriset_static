@@ -107,4 +107,46 @@ describe('loadDefaultSongs', () => {
     expect(localStorage.getItem('defaults-seeded')).toBeNull();
     expect(localStorage.getItem('Default One')).toBeNull();
   });
+
+  it('seeds defaults without an updatedAt, so they read as untouched', async () => {
+    await window.loadDefaultSongs();
+
+    expect(JSON.parse(localStorage.getItem('Default One')).updatedAt).toBeUndefined();
+  });
+});
+
+describe('importSongData', () => {
+  const fileOf = obj => new File([JSON.stringify(obj)], 'songs.lyriset');
+
+  beforeEach(() => {
+    localStorage.clear();
+    window.updateSongDropdown = vi.fn();
+  });
+
+  it('keeps updatedAt from the file and stamps songs that have none', async () => {
+    await window.importSongData(fileOf({
+      'Has Time': { artist: '', lyrics: 'a', set: 1, updatedAt: 1000 },
+      'No Time': { artist: '', lyrics: 'b', set: 1 }
+    }));
+
+    expect(JSON.parse(localStorage.getItem('Has Time')).updatedAt).toBe(1000);
+    expect(JSON.parse(localStorage.getItem('No Time')).updatedAt).toBeGreaterThan(1000);
+  });
+
+  it('gives imported songs ids', async () => {
+    await window.importSongData(fileOf({ 'Song': { artist: '', lyrics: 'a', set: 1 } }));
+
+    expect(JSON.parse(localStorage.getItem('Song')).id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('never imports the device-local tombstone list or seeded flag', async () => {
+    await window.importSongData(fileOf({
+      'Song': { artist: '', lyrics: 'a', set: 1 },
+      'deleted-songs': { 'some-id': { title: 'X', deletedAt: 1 } },
+      'defaults-seeded': '1'
+    }));
+
+    expect(localStorage.getItem('deleted-songs')).toBeNull();
+    expect(localStorage.getItem('defaults-seeded')).toBeNull();
+  });
 });

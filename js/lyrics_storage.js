@@ -1,4 +1,4 @@
-import { ensureSongIds } from './song_ids.js';
+import { ensureSongIds, saveSong, TOMBSTONES_KEY } from './song_store.js';
 
 // Set once the default songs have been offered to this browser. After that
 // they are never loaded again, so a user who deletes songs (even all of them)
@@ -56,7 +56,8 @@ async function loadDefaultSongs() {
             if (!data.set) {
                 data.set = 1;
             }
-            localStorage.setItem(song, JSON.stringify(data));
+            // Defaults are not the user's own changes, so no updatedAt
+            saveSong(song, data, { touch: false });
         });
 
         ensureSongIds();
@@ -179,7 +180,7 @@ function exportSongData() {
         const exportData = {};
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key !== DEFAULTS_SEEDED_KEY && !key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
+            if (key !== DEFAULTS_SEEDED_KEY && key !== TOMBSTONES_KEY && !key.startsWith('lyrics-font-size-') && !key.startsWith('metronome-bpm-')) {
                 try {
                     exportData[key] = JSON.parse(localStorage.getItem(key));
                 } catch (e) {
@@ -220,7 +221,7 @@ function importSongData(file) {
 
                 Object.entries(importData).forEach(([key, value]) => {
                     // Device-local flag, never imported
-                    if (key === DEFAULTS_SEEDED_KEY) {
+                    if (key === DEFAULTS_SEEDED_KEY || key === TOMBSTONES_KEY) {
                         return;
                     }
                     // Skip font size entries since we use auto-fit now
@@ -235,7 +236,12 @@ function importSongData(file) {
                     if (key.startsWith('lyrics-layout-')) {
                         return;
                     }
-                    localStorage.setItem(key, JSON.stringify(value));
+                    if (value && typeof value.lyrics === 'string') {
+                        // Keep a timestamp from the file; stamp songs that have none
+                        saveSong(key, value, { touch: !value.updatedAt });
+                    } else {
+                        localStorage.setItem(key, JSON.stringify(value));
+                    }
                 });
 
                 ensureSongIds();
